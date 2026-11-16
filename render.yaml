@@ -1,0 +1,29 @@
+databases:
+  - name: tubeinsight-db
+    databaseName: tubeinsight
+    user: tubeinsight_user
+    region: oregon
+    plan: free
+
+services:
+  - type: web
+    name: tubeinsight
+    runtime: python
+    region: oregon
+    plan: free
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn main:app --host 0.0.0.0 --port $PORT
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.11.5
+      - key: DATABASE_URL
+        fromDatabase:
+          name: tubeinsight-db
+          property: connectionString
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: BODHAN_STT_API_KEY
+        sync: false
+      - key: BODHAN_OCR_API_KEY
+        sync: false
+

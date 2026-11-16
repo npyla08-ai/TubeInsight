@@ -1,0 +1,1722 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>TubeInsight — YouTube-to-Knowledge Organizer</title>
+  <style>
+    :root {
+      --primary: #1748c5;
+      --primary-hover: #123797;
+      --primary-subtle: #edf2fb;
+      --danger: #dc2626;
+      --danger-subtle: #fef2f2;
+      --warning: #d97706;
+      --warning-subtle: #fffbeb;
+      --text: #0f172a;
+      --muted: #64748b;
+      --border: #e2e8f0;
+      --bg: #f8fafc;
+      --card-bg: #ffffff;
+      font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans", sans-serif;
+      color: var(--text);
+      background: var(--bg);
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; padding: 0; background: var(--bg); }
+    .app { max-width: 1240px; margin: 0 auto; padding: 24px; }
+    .top { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 20px; }
+    h1 { margin: 0; font-size: 1.8rem; font-weight: 800; letter-spacing: -0.02em; color: #0b192c; }
+    h2 { font-size: 1.2rem; font-weight: 700; margin: 0 0 14px; color: #1e293b; }
+    h3 { font-size: 1.05rem; font-weight: 600; margin: 14px 0 8px; color: #334155; }
+    p { color: var(--muted); margin: 4px 0; }
+    .grid { display: grid; grid-template-columns: 310px 1fr; gap: 20px; }
+    .panel { background: var(--card-bg); border: 1px solid var(--border); padding: 20px; border-radius: 14px; box-shadow: 0 4px 16px rgba(15,23,42,0.04); margin-bottom: 20px; }
+    label { display: block; font-size: 0.85rem; font-weight: 600; margin: 12px 0 6px; color: #334155; }
+    input, select { width: 100%; border: 1px solid #cbd5e1; border-radius: 8px; padding: 10px 12px; font: inherit; font-size: 0.92rem; background: #fff; transition: border-color .15s; }
+    input:focus, select:focus { outline: none; border-color: var(--primary); box-shadow: 0 0 0 3px rgba(23,72,197,0.12); }
+    button { border: 0; background: var(--primary); color: white; font-weight: 600; padding: 10px 16px; border-radius: 8px; cursor: pointer; font-size: 0.9rem; transition: background .15s, transform .05s; display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
+    button:hover { background: var(--primary-hover); }
+    button:active { transform: scale(0.99); }
+    button.ghost { background: var(--primary-subtle); color: #1e40af; }
+    button.ghost:hover { background: #dbeafe; }
+    button.danger { background: var(--danger-subtle); color: var(--danger); }
+    button.danger:hover { background: #fee2e2; }
+    button.btn-sm { padding: 6px 10px; font-size: 0.8rem; border-radius: 6px; }
+    button.btn-warning { background: var(--warning); color: #fff; }
+    button.btn-warning:hover { background: #b45309; }
+    button.btn-neutral { background: #64748b; color: #fff; }
+    button.btn-neutral:hover { background: #475569; }
+    button:disabled { opacity: .6; cursor: wait; }
+    .row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+    .row>*{ min-width: 0; }
+    .status { padding: 12px 16px; border-radius: 10px; background: #eff6ff; border: 1px solid #bfdbfe; color: #1e40af; margin-bottom: 20px; font-size: 0.92rem; }
+    .status.error { background: #fef2f2; border-color: #fecaca; color: #991b1b; }
+    .status.success { background: #f0fdf4; border-color: #bbf7d0; color: #166534; }
+    .hidden { display: none !important; }
+
+    /* Modern Progress & Loading Bar */
+    .loading-card {
+      background: #eff6ff;
+      border: 1px solid #bfdbfe;
+      border-radius: 10px;
+      padding: 12px 16px;
+      margin: 12px 0;
+      box-shadow: 0 2px 6px rgba(30, 64, 175, 0.05);
+    }
+    .loading-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.88rem;
+      font-weight: 600;
+      color: #1e40af;
+    }
+    .progress-bar-wrap {
+      width: 100%;
+      background: #e2e8f0;
+      border-radius: 9999px;
+      height: 8px;
+      overflow: hidden;
+      position: relative;
+      margin: 8px 0 6px;
+    }
+    .progress-bar-fill {
+      height: 100%;
+      background: linear-gradient(90deg, #2563eb, #4f46e5, #7c3aed);
+      border-radius: 9999px;
+      width: 0%;
+      transition: width 0.3s ease, background 0.3s ease;
+      position: relative;
+    }
+    .progress-bar-fill.shimmer::after {
+      content: '';
+      position: absolute;
+      top: 0; left: 0; bottom: 0; right: 0;
+      background-image: linear-gradient(
+        -45deg,
+        rgba(255, 255, 255, 0.35) 25%,
+        transparent 25%,
+        transparent 50%,
+        rgba(255, 255, 255, 0.35) 50%,
+        rgba(255, 255, 255, 0.35) 75%,
+        transparent 75%,
+        transparent
+      );
+      background-size: 28px 28px;
+      animation: moveStripes 1s linear infinite;
+    }
+    @keyframes moveStripes {
+      0% { background-position: 0 0; }
+      100% { background-position: 28px 0; }
+    }
+    .loading-stage {
+      font-size: 0.82rem;
+      color: #3b82f6;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      min-height: 1.2em;
+    }
+
+    /* Folder list */
+    .folder-item { display: flex; align-items: center; justify-content: space-between; padding: 10px 12px; border-radius: 8px; margin: 5px 0; background: #f8fafc; border: 1px solid transparent; cursor: pointer; transition: all .15s; }
+    .folder-item:hover { background: #f1f5f9; border-color: #cbd5e1; }
+    .folder-item.selected { background: #eff6ff; border-color: #93c5fd; font-weight: 600; color: var(--primary); }
+    .folder-name-wrap { display: flex; align-items: center; gap: 8px; flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .folder-actions { display: flex; gap: 4px; opacity: 0.7; }
+    .folder-item:hover .folder-actions, .folder-item.selected .folder-actions { opacity: 1; }
+    .icon-btn { background: transparent; border: 0; padding: 4px 6px; border-radius: 4px; font-size: 0.85rem; cursor: pointer; color: #64748b; }
+    .icon-btn:hover { background: rgba(0,0,0,0.06); color: #0f172a; }
+    .icon-btn.danger-icon:hover { background: #fee2e2; color: #dc2626; }
+
+    /* File list */
+    .file { padding: 12px; border-radius: 8px; cursor: pointer; margin: 6px 0; background: #f8fafc; border: 1px solid #e2e8f0; display: flex; justify-content: space-between; align-items: center; transition: all .15s; }
+    .file:hover { border-color: #93c5fd; background: #eff6ff; }
+    .file.selected { border-color: var(--primary); background: #e0e7ff; }
+    .badge { font-size: 0.72rem; padding: 3px 8px; border-radius: 12px; background: #e2e8f0; color: #334155; font-weight: 600; text-transform: uppercase; }
+    .badge.recipe { background: #dcfce7; color: #15803d; }
+    .badge.study_notes { background: #e0e7ff; color: #4338ca; }
+    .badge.tutorial { background: #fef3c7; color: #b45309; }
+    .badge.summary { background: #f1f5f9; color: #475569; }
+
+    /* Detail card */
+    .detail-card { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; padding: 16px; margin-top: 14px; max-height: 600px; overflow-y: auto; font-size: 0.95rem; line-height: 1.65; }
+    .detail-section { background: white; border: 1px solid #e2e8f0; border-radius: 8px; padding: 14px 16px; margin-bottom: 12px; }
+    .detail-section h4 { margin: 0 0 8px; font-size: 0.95rem; color: #1e293b; display: flex; align-items: center; gap: 6px; }
+    .ingredient-list, .tips-list, .steps-list { margin: 0; padding-left: 20px; }
+    .ingredient-list li, .tips-list li { margin: 4px 0; }
+    .steps-list { list-style: none; padding-left: 0; counter-reset: step-counter; }
+    .steps-list li { position: relative; padding-left: 36px; margin: 10px 0; counter-increment: step-counter; }
+    .steps-list li::before { content: counter(step-counter); position: absolute; left: 0; top: 0; width: 24px; height: 24px; background: #dbeafe; color: #1e40af; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 0.8rem; font-weight: 700; }
+    pre.raw-json { white-space: pre-wrap; word-break: break-word; background: #0f172a; color: #f8fafc; padding: 14px; border-radius: 8px; font-size: 0.85rem; max-height: 480px; overflow: auto; margin: 0; }
+
+    /* Comparison Modal */
+    .modal-backdrop { position: fixed; inset: 0; background: rgba(15, 23, 42, 0.7); backdrop-filter: blur(4px); display: flex; align-items: center; justify-content: center; z-index: 2000; padding: 16px; }
+    .modal-card { background: #ffffff; border-radius: 16px; width: 100%; max-width: 1200px; height: 92vh; max-height: 900px; display: flex; flex-direction: column; box-shadow: 0 25px 60px -15px rgba(0,0,0,0.3); overflow: hidden; animation: popIn 0.2s cubic-bezier(0.16, 1, 0.3, 1); }
+    @keyframes popIn { from { transform: scale(0.96); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+    .modal-header { padding: 16px 24px; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; background: #fff; }
+    .modal-header h2 { margin: 0; font-size: 1.25rem; display: flex; align-items: center; gap: 8px; color: #9a3412; }
+    .modal-actions-bar { padding: 14px 24px; background: #fff7ed; border-bottom: 1px solid #fed7aa; display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; }
+    .modal-actions-group { display: flex; gap: 10px; flex-wrap: wrap; }
+    .btn-action-choice { padding: 10px 18px; border-radius: 8px; font-weight: 700; font-size: 0.92rem; display: flex; flex-direction: column; align-items: flex-start; text-align: left; }
+    .btn-action-choice .subtext { font-size: 0.72rem; font-weight: 400; opacity: 0.9; margin-top: 2px; }
+    .compare-container { flex: 1; display: grid; grid-template-columns: 1fr 1fr; gap: 18px; padding: 20px 24px; overflow-y: auto; background: #f8fafc; }
+    .compare-card { background: #ffffff; border-radius: 12px; border: 1px solid #cbd5e1; padding: 20px; display: flex; flex-direction: column; gap: 14px; box-shadow: 0 2px 8px rgba(0,0,0,0.03); overflow-y: auto; }
+    .compare-card.existing { border-top: 5px solid #64748b; }
+    .compare-card.new { border-top: 5px solid var(--primary); }
+    .compare-card-header { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #f1f5f9; padding-bottom: 10px; }
+    .compare-card-title { font-size: 1.15rem; font-weight: 700; color: #0f172a; margin: 4px 0; }
+    .pill { display: inline-flex; align-items: center; gap: 4px; padding: 3px 8px; border-radius: 12px; font-size: 0.75rem; font-weight: 600; background: #e2e8f0; color: #334155; }
+    .pill.accent { background: #dbeafe; color: #1e40af; }
+    .modal-footer { padding: 12px 24px; background: #ffffff; border-top: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; }
+
+    @media (max-width: 820px) {
+      .grid { grid-template-columns: 1fr; }
+      .compare-container { grid-template-columns: 1fr; }
+      .app { padding: 14px; }
+    }
+  </style>
+</head>
+<body>
+<main class="app">
+  <div class="top">
+    <div>
+      <h1>TubeInsight</h1>
+      <p>Turn YouTube videos into organized knowledge in any regional language.</p>
+    </div>
+    <div class="row">
+      <a href="/docs" target="_blank" style="font-weight:600; text-decoration:none; color:var(--primary);">API Docs ↗</a>
+    </div>
+  </div>
+
+  <div id="status" class="status hidden" role="status"></div>
+
+  <div class="grid">
+    <!-- Sidebar: Folders -->
+    <aside>
+      <section class="panel">
+        <div class="row" style="justify-content:space-between; margin-bottom:12px;">
+          <h2 style="margin:0">Folders</h2>
+          <span id="folderCount" class="badge">0</span>
+        </div>
+        <div id="folders"></div>
+        <div class="row" style="margin-top:14px;">
+          <input aria-label="New folder name" id="folderName" placeholder="New folder name" style="flex:1" onkeydown="if(event.key==='Enter')createFolder()">
+          <button onclick="createFolder()">Add</button>
+        </div>
+      </section>
+    </aside>
+
+    <!-- Main Content -->
+    <div>
+      <!-- Video Analyzer Form -->
+      <section class="panel">
+        <h2>Analyze & Save Video</h2>
+        <form id="analyzeForm">
+          <label for="url">YouTube Video URL</label>
+          <input id="url" type="url" placeholder="https://www.youtube.com/watch?v=... or https://youtu.be/..." required>
+
+          <label for="fileName">Save as Title (Optional)</label>
+          <input id="fileName" placeholder="e.g. Grandma's Chicken Biryani or Leave blank to auto-generate">
+
+          <div style="margin-top:10px; background:#f8fafc; border:1px solid #e2e8f0; border-radius:10px; padding:10px 14px;">
+            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+              <div style="display:flex; flex-direction:column; gap:6px;">
+                <label style="display:flex; align-items:center; gap:8px; cursor:pointer; margin:0; font-weight:600; font-size:0.86rem; color:#0f172a;">
+                  <input type="checkbox" id="useVideoOcrCheck" checked style="width:auto; margin:0;">
+                  📷 Scan Video Frames with OCR (Extract on-screen code, slides & recipes)
+                </label>
+                <label style="display:flex; align-items:center; gap:8px; cursor:pointer; margin:0; font-weight:500; font-size:0.82rem; color:#475569;">
+                  <input type="checkbox" id="useBodhanCheck" style="width:auto; margin:0;">
+                  🎙️ Transcribe with Bodhan AI (Indian Speech-to-Text)
+                </label>
+              </div>
+              <div style="display:flex; gap:10px; align-items:center;">
+                <button type="button" class="icon-btn" id="ocrUploadBtn" onclick="$('ocrFileInput').click()" style="font-size:0.82rem; color:var(--primary); font-weight:600; padding:2px 0;">
+                  📷 Upload Image OCR
+                </button>
+                <input type="file" id="ocrFileInput" accept="image/*" style="display:none" onchange="handleOCRUpload(event)">
+                <button type="button" class="icon-btn" id="toggleTranscriptBtn" onclick="toggleCustomTranscript()" style="font-size:0.82rem; color:var(--primary); font-weight:600; padding:2px 0;">
+                  📝 Paste notes manually
+                </button>
+              </div>
+            </div>
+
+            <!-- Manual Transcript / Notes Paste Box -->
+            <div id="customTranscriptWrap" class="hidden" style="margin-top:10px; padding-top:10px; border-top:1px dashed #cbd5e1;">
+              <label for="customTranscript" style="margin:0 0 4px; font-size:0.82rem;">Custom Transcript / Video Description / OCR Notes</label>
+              <textarea id="customTranscript" rows="4" style="width:100%; border:1px solid #cbd5e1; border-radius:8px; padding:10px; font:inherit; font-size:0.88rem;" placeholder="Paste video description, recipe text, or extracted OCR notes here..."></textarea>
+            </div>
+          </div>
+
+          <div class="row" style="margin-top:6px;">
+            <div style="flex:1; min-width:140px;">
+              <label for="folderSelect">Destination Folder</label>
+              <select id="folderSelect" required></select>
+            </div>
+            <div style="flex:1; min-width:140px;">
+              <label for="contentType">Content Format</label>
+              <select id="contentType">
+                <option value="auto">Automatic Detection</option>
+                <option value="recipe">Recipe (Cooking)</option>
+                <option value="study_notes">Study Notes</option>
+                <option value="tutorial">Tutorial / How-To</option>
+                <option value="summary">Summary</option>
+              </select>
+            </div>
+            <div style="flex:1.4; min-width:180px;">
+              <label for="language">Output Language</label>
+              <select id="language">
+                <optgroup label="Popular Languages">
+                  <option value="English" selected>English</option>
+                  <option value="Hindi">Hindi (हिन्दी)</option>
+                  <option value="Telugu">Telugu (తెలుగు)</option>
+                  <option value="Tamil">Tamil (தமிழ்)</option>
+                  <option value="Kannada">Kannada (ಕನ್ನಡ)</option>
+                </optgroup>
+                <optgroup label="All Indian Regional Languages">
+                  <option value="Assamese">Assamese (অসমীয়া)</option>
+                  <option value="Bengali">Bengali (বাংলা)</option>
+                  <option value="Bodo">Bodo (बड़ो)</option>
+                  <option value="Dogri">Dogri (डोगरी)</option>
+                  <option value="Gujarati">Gujarati (ગુજરાતી)</option>
+                  <option value="Hindi">Hindi (हिन्दी)</option>
+                  <option value="Kannada">Kannada (ಕನ್ನಡ)</option>
+                  <option value="Kashmiri">Kashmiri (کٲشُر)</option>
+                  <option value="Konkani">Konkani (कोंकणी)</option>
+                  <option value="Maithili">Maithili (मैथिली)</option>
+                  <option value="Malayalam">Malayalam (മലയാളം)</option>
+                  <option value="Manipuri">Manipuri (মৈতৈलोन्)</option>
+                  <option value="Marathi">Marathi (मराठी)</option>
+                  <option value="Nepali">Nepali (नेपाली)</option>
+                  <option value="Odia">Odia (ଓଡ଼ିଆ)</option>
+                  <option value="Punjabi">Punjabi (ਪੰਜਾਬੀ)</option>
+                  <option value="Sanskrit">Sanskrit (संस्कृतम्)</option>
+                  <option value="Santali">Santali (ᱥᱟᱱᱛᱟᱲᱤ)</option>
+                  <option value="Sindhi">Sindhi (سنڌي)</option>
+                  <option value="Tamil">Tamil (தமிழ்)</option>
+                  <option value="Telugu">Telugu (తెలుగు)</option>
+                  <option value="Urdu">Urdu (اردو)</option>
+                </optgroup>
+                <optgroup label="International Languages">
+                  <option value="Arabic">Arabic (العربية)</option>
+                  <option value="Chinese">Chinese (中文)</option>
+                  <option value="Dutch">Dutch (Nederlands)</option>
+                  <option value="French">French (Français)</option>
+                  <option value="German">German (Deutsch)</option>
+                  <option value="Indonesian">Indonesian (Bahasa)</option>
+                  <option value="Italian">Italian (Italiano)</option>
+                  <option value="Japanese">Japanese (日本語)</option>
+                  <option value="Korean">Korean (한국어)</option>
+                  <option value="Portuguese">Portuguese (Português)</option>
+                  <option value="Russian">Russian (Русский)</option>
+                  <option value="Spanish">Spanish (Español)</option>
+                  <option value="Thai">Thai (ไทย)</option>
+                  <option value="Turkish">Turkish (Türkçe)</option>
+                  <option value="Vietnamese">Vietnamese (Tiếng Việt)</option>
+                </optgroup>
+              </select>
+            </div>
+          </div>
+
+          <div style="margin-top:16px;">
+            <button id="analyzeButton" type="submit">✨ Analyze & Save</button>
+          </div>
+
+          <!-- Analyze & Generation Progress Bar -->
+          <div id="analyzeProgress" class="loading-card hidden" style="margin-top:14px;">
+            <div class="loading-header">
+              <span id="analyzeProgressText">⏳ Analyzing video & generating content...</span>
+              <span id="analyzeProgressPercent" style="font-family:monospace; font-weight:700;">0%</span>
+            </div>
+            <div class="progress-bar-wrap">
+              <div id="analyzeProgressBar" class="progress-bar-fill shimmer"></div>
+            </div>
+            <div id="analyzeProgressStage" class="loading-stage">Initializing analysis...</div>
+          </div>
+        </form>
+      </section>
+
+      <!-- Files List Panel -->
+      <section class="panel">
+        <div class="row" style="justify-content:space-between; margin-bottom:12px;">
+          <div class="row" style="gap:10px;">
+            <h2 id="filesTitle" style="margin:0">Files</h2>
+            <div id="folderActions" class="row hidden">
+              <button class="ghost btn-sm" onclick="renameCurrentFolder()" title="Rename this folder">✏️ Rename</button>
+              <button class="danger btn-sm" onclick="deleteCurrentFolder()" title="Delete this folder">🗑️ Delete</button>
+            </div>
+          </div>
+          <input id="search" placeholder="🔍 Search file names..." style="width:200px" oninput="renderFiles()">
+        </div>
+        <div id="files"></div>
+      </section>
+
+      <!-- File Details Panel -->
+      <section class="panel hidden" id="detailPanel">
+        <div class="row" style="justify-content:space-between; align-items:flex-start; margin-bottom:12px;">
+          <div>
+            <h2 id="detailTitle" style="margin:0 0 4px"></h2>
+            <div id="detailMeta" class="row" style="gap:8px; margin-top:4px;"></div>
+          </div>
+          <div class="row">
+            <button class="ghost btn-sm" id="viewToggleBtn" onclick="toggleDetailView()">{} Raw JSON</button>
+            <button class="ghost btn-sm" onclick="openLanguageModal()" title="Translate/change language of this saved file">🌐 Change Language</button>
+            <button class="ghost btn-sm" onclick="renameFile()">✏️ Rename</button>
+            <button class="ghost btn-sm" onclick="openMoveModal()">📁 Move</button>
+            <button class="ghost btn-sm" onclick="shareFile()">🔗 Share</button>
+            <button class="danger btn-sm" onclick="deleteFile()">🗑️ Delete</button>
+          </div>
+        </div>
+        <div id="detailFormatted" class="detail-card"></div>
+        <div id="detailJson" class="detail-card hidden">
+          <pre id="detailJsonPre" class="raw-json"></pre>
+        </div>
+
+        <!-- Practice Questions & Quiz Section (Only shown for Study Notes) -->
+        <div id="quizSection" class="detail-card hidden" style="margin-top:16px; border:1px solid #e0e7ff; background:#f8faff; border-radius:12px; padding:18px;">
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px;">
+            <div>
+              <h3 style="margin:0 0 4px; font-size:1.05rem; color:#1e293b; display:flex; align-items:center; gap:8px;">
+                🎯 <span>Practice Questions & Quiz</span>
+              </h3>
+              <p style="margin:0; font-size:0.86rem; color:#64748b;">
+                Want to test your understanding or prepare for exams on this topic?
+              </p>
+            </div>
+            <button class="btn primary btn-sm" id="generateQuizBtn" onclick="generateQuizForFile()" style="padding:8px 16px; font-size:0.88rem;">
+              ✨ Generate Practice Questions
+            </button>
+          </div>
+          <div id="quizLoading" class="loading-card hidden" style="margin-top:14px;">
+            <div class="loading-header">
+              <span id="quizLoadingText">🎯 Generating practice questions with Gemini AI...</span>
+              <span id="quizLoadingPercent" style="font-family:monospace; font-weight:700;">0%</span>
+            </div>
+            <div class="progress-bar-wrap">
+              <div id="quizLoadingBar" class="progress-bar-fill shimmer"></div>
+            </div>
+            <div id="quizLoadingStage" class="loading-stage">Analyzing study notes concepts...</div>
+          </div>
+          <div id="quizError" class="status error hidden" style="margin-top:14px; font-size:0.88rem;"></div>
+          <div id="quizContainer" class="hidden" style="margin-top:18px; border-top:1px dashed #cbd5e1; padding-top:16px;"></div>
+        </div>
+      </section>
+    </div>
+  </div>
+</main>
+
+<!-- Duplicate Resolution Comparison Modal -->
+<div id="duplicateModal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+  <div class="modal-card">
+    <div class="modal-header">
+      <h2>⚠️ Duplicate Item Detected</h2>
+      <button class="icon-btn" onclick="resolveDuplicate('leave')" title="Close (Leave as it is)" style="font-size:1.2rem; padding:6px 10px;">✕</button>
+    </div>
+
+    <div class="modal-actions-bar">
+      <div>
+        <strong>A file with this video / title already exists in this folder.</strong>
+        <p style="margin:2px 0 0; font-size:0.85rem; color:#78350f;">Compare both versions below in readable format and choose an option:</p>
+      </div>
+      <div class="modal-actions-group">
+        <button class="btn-action-choice ghost" onclick="resolveDuplicate('keep_both')">
+          <span>📋 Keep Both</span>
+          <span class="subtext">Save newly generated file alongside old one</span>
+        </button>
+        <button class="btn-action-choice btn-warning" onclick="resolveDuplicate('replace')">
+          <span>🔄 Replace Old One</span>
+          <span class="subtext">Overwrite existing file with this version</span>
+        </button>
+        <button class="btn-action-choice btn-neutral" onclick="resolveDuplicate('leave')">
+          <span>❌ Leave as it is</span>
+          <span class="subtext">Discard new generation and keep existing</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Side-by-side readable comparison container -->
+    <div class="compare-container">
+      <!-- Existing Version Column -->
+      <div class="compare-card existing">
+        <div class="compare-card-header">
+          <div>
+            <span class="pill">📁 Database Copy</span>
+            <span id="compareExistingDate" class="pill" style="margin-left:4px;"></span>
+          </div>
+          <span id="compareExistingLang" class="pill accent"></span>
+        </div>
+        <h3 id="compareExistingTitle" class="compare-card-title"></h3>
+        <div id="compareExistingMeta" class="row"></div>
+        <div id="compareExistingBody"></div>
+      </div>
+
+      <!-- Newly Generated Version Column -->
+      <div class="compare-card new">
+        <div class="compare-card-header">
+          <div>
+            <span class="pill accent">✨ Fresh AI Generation</span>
+            <span class="pill" style="margin-left:4px; background:#dcfce7; color:#15803d;">New</span>
+          </div>
+          <span id="compareNewLang" class="pill accent"></span>
+        </div>
+        <h3 id="compareNewTitle" class="compare-card-title"></h3>
+        <div id="compareNewMeta" class="row"></div>
+        <div id="compareNewBody"></div>
+      </div>
+    </div>
+
+    <!-- Modal Footer with duplicate actions for easy access after scrolling -->
+    <div class="modal-footer">
+      <span class="muted" style="font-size:0.85rem">TubeInsight Comparison View</span>
+      <div class="row" style="gap:10px;">
+        <button class="btn-sm ghost" onclick="resolveDuplicate('keep_both')">📋 Keep Both</button>
+        <button class="btn-sm btn-warning" onclick="resolveDuplicate('replace')">🔄 Replace Old One</button>
+        <button class="btn-sm btn-neutral" onclick="resolveDuplicate('leave')">❌ Leave as it is</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Move File Modal -->
+<div id="moveModal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+  <div class="modal-card" style="max-width: 480px; height: auto; max-height: 90vh;">
+    <div class="modal-header">
+      <h2 style="margin:0; font-size:1.15rem; color:#1e293b;">📁 Move File</h2>
+      <button class="icon-btn" onclick="closeMoveModal()" title="Close" style="font-size:1.2rem; padding:6px 10px;">✕</button>
+    </div>
+    <div style="padding: 20px 24px;">
+      <p style="margin: 0 0 14px; font-size: 0.95rem;">
+        Move <strong id="moveFileName"></strong> to:
+      </p>
+      <label for="moveFolderSelect">Choose Destination Folder</label>
+      <select id="moveFolderSelect" style="margin-top: 6px;"></select>
+      <div id="moveError" class="status error hidden" style="margin-top: 14px; padding: 8px 12px; font-size: 0.85rem;"></div>
+    </div>
+    <div class="modal-footer" style="justify-content: flex-end; gap: 10px;">
+      <button class="ghost btn-sm" onclick="closeMoveModal()">Cancel</button>
+      <button class="btn-sm" onclick="confirmMoveFile()" id="confirmMoveBtn">Move File</button>
+    </div>
+  </div>
+</div>
+
+<!-- Language Change Modal -->
+<div id="languageModal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+  <div class="modal-card" style="max-width: 520px; height: auto; max-height: 90vh;">
+    <div class="modal-header">
+      <h2 style="margin:0; font-size:1.15rem; color:#1e293b;">🌐 Change File Language</h2>
+      <button class="icon-btn" onclick="closeLanguageModal()" title="Close" style="font-size:1.2rem; padding:6px 10px;">✕</button>
+    </div>
+    <div style="padding: 20px 24px;">
+      <p style="margin: 0 0 10px; font-size: 0.95rem;">
+        Change language for <strong id="langModalFileName"></strong>
+      </p>
+      <div style="margin-bottom: 14px;">
+        <span class="muted" style="font-size: 0.85rem;">Current Language: </span>
+        <span id="langModalCurrentLang" class="pill accent"></span>
+      </div>
+      <label for="targetLanguageSelect">Select Target Regional Language</label>
+      <select id="targetLanguageSelect" style="margin-top: 6px;">
+        <optgroup label="Popular Languages">
+          <option value="English">English</option>
+          <option value="Hindi">Hindi (हिन्दी)</option>
+          <option value="Telugu">Telugu (తెలుగు)</option>
+          <option value="Tamil">Tamil (தமிழ்)</option>
+          <option value="Kannada">Kannada (ಕನ್ನಡ)</option>
+        </optgroup>
+        <optgroup label="All Indian Regional Languages">
+          <option value="Assamese">Assamese (অসমীয়া)</option>
+          <option value="Bengali">Bengali (বাংলা)</option>
+          <option value="Bodo">Bodo (बड़ो)</option>
+          <option value="Dogri">Dogri (डोगरी)</option>
+          <option value="Gujarati">Gujarati (ગુજરાતી)</option>
+          <option value="Hindi">Hindi (हिन्दी)</option>
+          <option value="Kannada">Kannada (ಕನ್ನಡ)</option>
+          <option value="Kashmiri">Kashmiri (کٲشُر)</option>
+          <option value="Konkani">Konkani (कोंकणी)</option>
+          <option value="Maithili">Maithili (मैथिली)</option>
+          <option value="Malayalam">Malayalam (മലയാളം)</option>
+          <option value="Manipuri">Manipuri (মৈতৈলোन्)</option>
+          <option value="Marathi">Marathi (मराठी)</option>
+          <option value="Nepali">Nepali (नेपाली)</option>
+          <option value="Odia">Odia (ଓଡ଼ିଆ)</option>
+          <option value="Punjabi">Punjabi (ਪੰਜਾਬੀ)</option>
+          <option value="Sanskrit">Sanskrit (संस्कृतम्)</option>
+          <option value="Santali">Santali (ᱥᱟᱱᱛᱟᱲᱤ)</option>
+          <option value="Sindhi">Sindhi (سنڌي)</option>
+          <option value="Tamil">Tamil (தமிழ்)</option>
+          <option value="Telugu">Telugu (తెలుగు)</option>
+          <option value="Urdu">Urdu (اردو)</option>
+        </optgroup>
+        <optgroup label="International Languages">
+          <option value="Arabic">Arabic (العربية)</option>
+          <option value="Chinese">Chinese (中文)</option>
+          <option value="Dutch">Dutch (Nederlands)</option>
+          <option value="French">French (Français)</option>
+          <option value="German">German (Deutsch)</option>
+          <option value="Indonesian">Indonesian (Bahasa)</option>
+          <option value="Italian">Italian (Italiano)</option>
+          <option value="Japanese">Japanese (日本語)</option>
+          <option value="Korean">Korean (한국어)</option>
+          <option value="Portuguese">Portuguese (Português)</option>
+          <option value="Russian">Russian (Русский)</option>
+          <option value="Spanish">Spanish (Español)</option>
+          <option value="Thai">Thai (ไทย)</option>
+          <option value="Turkish">Turkish (Türkçe)</option>
+          <option value="Vietnamese">Vietnamese (Tiếng Việt)</option>
+        </optgroup>
+      </select>
+      <p class="muted" style="font-size:0.8rem; margin:10px 0 0; line-height:1.5;">
+        💡 Gemini will translate all ingredients, cooking steps, tips, and summaries into your selected language while preserving accuracy.
+      </p>
+      <div id="langError" class="status error hidden" style="margin-top: 14px; padding: 8px 12px; font-size: 0.85rem;"></div>
+      <div id="langLoading" class="loading-card hidden" style="margin-top: 14px;">
+        <div class="loading-header">
+          <span id="langLoadingText">🌐 Translating content into target language...</span>
+          <span id="langLoadingPercent" style="font-family:monospace; font-weight:700;">0%</span>
+        </div>
+        <div class="progress-bar-wrap">
+          <div id="langLoadingBar" class="progress-bar-fill shimmer"></div>
+        </div>
+        <div id="langLoadingStage" class="loading-stage">Connecting to Gemini translation engine...</div>
+      </div>
+    </div>
+    <div class="modal-footer" style="justify-content: flex-end; gap: 10px;">
+      <button class="ghost btn-sm" onclick="closeLanguageModal()" id="cancelLangBtn">Cancel</button>
+      <button class="ghost btn-sm" onclick="submitLanguageChange(true)" id="copyLangBtn" title="Keep original and create a new copy in this language">📋 Save as New Copy</button>
+      <button class="btn-sm" onclick="submitLanguageChange(false)" id="updateLangBtn">🔄 Update File</button>
+    </div>
+  </div>
+</div>
+
+<script>
+let folders = [], files = [], selectedFolder = null, selectedFile = null;
+let currentDetailView = 'formatted';
+let pendingDuplicateData = null;
+
+const $ = id => document.getElementById(id);
+
+function escapeHtml(str) {
+  if (typeof str !== 'string') return String(str ?? '');
+  return str.replace(/[&<>"']/g, m => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+  })[m]);
+}
+
+function message(s, err = false, success = false) {
+  const el = $('status');
+  el.textContent = s;
+  el.className = 'status' + (err ? ' error' : (success ? ' success' : ''));
+  el.classList.remove('hidden');
+  if (!err) {
+    setTimeout(() => { if (el.textContent === s) el.classList.add('hidden'); }, 6000);
+  }
+}
+
+// Controller for realistic progress / loading bars
+function startProgressBar(idPrefix, stages = [], expectedDurationMs = 7000) {
+  const container = $(idPrefix);
+  const bar = $(idPrefix + 'Bar');
+  const percentEl = $(idPrefix + 'Percent');
+  const stageEl = $(idPrefix + 'Stage');
+
+  if (!container || !bar) {
+    return {
+      finish: (cb) => { if (cb) cb(); },
+      error: () => {}
+    };
+  }
+
+  container.classList.remove('hidden');
+  bar.style.width = '6%';
+  bar.style.background = 'linear-gradient(90deg, #2563eb, #4f46e5, #7c3aed)';
+  if (percentEl) percentEl.textContent = '6%';
+  if (stageEl && stages.length > 0) stageEl.textContent = stages[0].text;
+
+  let currentPercent = 6;
+  const startTime = Date.now();
+  const interval = setInterval(() => {
+    const elapsed = Date.now() - startTime;
+    const factor = Math.min(elapsed / expectedDurationMs, 0.96);
+    currentPercent = Math.min(93, 6 + factor * 87);
+    bar.style.width = Math.round(currentPercent) + '%';
+    if (percentEl) percentEl.textContent = Math.round(currentPercent) + '%';
+
+    if (stageEl && stages.length > 0) {
+      for (let i = stages.length - 1; i >= 0; i--) {
+        if (currentPercent >= stages[i].at) {
+          stageEl.textContent = stages[i].text;
+          break;
+        }
+      }
+    }
+  }, 120);
+
+  return {
+    finish: (onComplete) => {
+      clearInterval(interval);
+      bar.style.width = '100%';
+      bar.style.background = 'linear-gradient(90deg, #10b981, #059669)';
+      if (percentEl) percentEl.textContent = '100%';
+      if (stageEl) stageEl.textContent = '✅ Completed successfully!';
+      setTimeout(() => {
+        container.classList.add('hidden');
+        bar.style.width = '0%';
+        if (onComplete) onComplete();
+      }, 600);
+    },
+    error: (msg) => {
+      clearInterval(interval);
+      bar.style.width = '100%';
+      bar.style.background = '#ef4444';
+      if (percentEl) percentEl.textContent = 'Failed';
+      if (stageEl) stageEl.textContent = '❌ ' + (msg || 'Operation failed');
+      setTimeout(() => {
+        container.classList.add('hidden');
+        bar.style.width = '0%';
+      }, 4000);
+    }
+  };
+}
+
+async function api(path, options = {}) {
+  let r = await fetch(path, {
+    headers: { 'Content-Type': 'application/json' },
+    ...options
+  });
+  if (!r.ok) {
+    let e = await r.json().catch(() => ({}));
+    throw Error(typeof e.detail === 'string' ? e.detail : JSON.stringify(e.detail || 'Request failed'));
+  }
+  return r.status === 204 ? null : r.json();
+}
+
+async function refreshFolders() {
+  folders = await api('/folders');
+  $('folderCount').textContent = folders.length;
+  $('folders').replaceChildren();
+  $('folderSelect').replaceChildren();
+
+  for (const folder of folders) {
+    const item = document.createElement('div');
+    item.className = 'folder-item' + (selectedFolder === folder.id ? ' selected' : '');
+
+    const nameWrap = document.createElement('div');
+    nameWrap.className = 'folder-name-wrap';
+    nameWrap.textContent = '📁 ' + folder.name;
+    nameWrap.onclick = () => selectFolder(folder.id);
+    item.append(nameWrap);
+
+    const actions = document.createElement('div');
+    actions.className = 'folder-actions';
+
+    const renameBtn = document.createElement('button');
+    renameBtn.className = 'icon-btn';
+    renameBtn.title = 'Rename folder';
+    renameBtn.textContent = '✏️';
+    renameBtn.onclick = (e) => { e.stopPropagation(); renameFolder(folder.id, folder.name); };
+    actions.append(renameBtn);
+
+    const deleteBtn = document.createElement('button');
+    deleteBtn.className = 'icon-btn danger-icon';
+    deleteBtn.title = 'Delete folder';
+    deleteBtn.textContent = '🗑️';
+    deleteBtn.onclick = (e) => { e.stopPropagation(); deleteFolder(folder.id, folder.name); };
+    actions.append(deleteBtn);
+
+    item.append(actions);
+    $('folders').append(item);
+
+    const opt = document.createElement('option');
+    opt.value = folder.id;
+    opt.textContent = folder.name;
+    $('folderSelect').append(opt);
+  }
+
+  if (folders.length && (!selectedFolder || !folders.some(f => f.id === selectedFolder))) {
+    selectedFolder = folders[0].id;
+  }
+
+  if (selectedFolder) {
+    $('folderSelect').value = selectedFolder;
+    await selectFolder(selectedFolder);
+  } else {
+    $('files').textContent = 'Create a folder to begin.';
+    $('folderActions').classList.add('hidden');
+  }
+}
+
+async function selectFolder(id) {
+  selectedFolder = id;
+  document.querySelectorAll('.folder-item').forEach((d, i) => {
+    d.classList.toggle('selected', folders[i] && folders[i].id === id);
+  });
+  $('folderSelect').value = id;
+
+  const current = folders.find(f => f.id === id);
+  if (current) {
+    $('filesTitle').textContent = 'Files in ' + current.name;
+    $('folderActions').classList.remove('hidden');
+  } else {
+    $('folderActions').classList.add('hidden');
+  }
+
+  try {
+    files = await api('/folders/' + id + '/files');
+    renderFiles();
+  } catch (e) {
+    message(e.message, true);
+  }
+}
+
+function renderFiles() {
+  const q = $('search').value.toLowerCase().trim();
+  $('files').replaceChildren();
+  const matching = files.filter(f => f.title.toLowerCase().includes(q));
+
+  if (!matching.length) {
+    const emptyMsg = document.createElement('p');
+    emptyMsg.className = 'muted';
+    emptyMsg.style.padding = '12px 0';
+    emptyMsg.textContent = files.length === 0 ? 'No files saved in this folder yet.' : 'No files matching search.';
+    $('files').append(emptyMsg);
+    return;
+  }
+
+  for (const f of matching) {
+    const d = document.createElement('div');
+    d.className = 'file' + (selectedFile && selectedFile.id === f.id ? ' selected' : '');
+
+    const left = document.createElement('div');
+    left.innerHTML = `<strong>📄 ${escapeHtml(f.title)}</strong><div class="muted" style="font-size:0.75rem">${escapeHtml(f.output_language || 'English')} · ${f.created_at || ''}</div>`;
+
+    const right = document.createElement('div');
+    right.className = 'row';
+    right.style.gap = '6px';
+
+    const moveBtn = document.createElement('button');
+    moveBtn.className = 'icon-btn';
+    moveBtn.title = 'Move to another folder';
+    moveBtn.textContent = '📁';
+    moveBtn.onclick = (e) => {
+      e.stopPropagation();
+      openMoveModal(f);
+    };
+
+    const badge = document.createElement('span');
+    badge.className = 'badge ' + (f.content_type || 'summary');
+    badge.textContent = f.content_type || 'summary';
+
+    right.append(moveBtn, badge);
+    d.append(left, right);
+    d.onclick = () => openFile(f.id);
+    $('files').append(d);
+  }
+}
+
+async function createFolder() {
+  try {
+    const name = $('folderName').value.trim();
+    if (!name) return;
+    const created = await api('/folders', { method: 'POST', body: JSON.stringify({ name }) });
+    $('folderName').value = '';
+    selectedFolder = created.id;
+    await refreshFolders();
+    message(`Folder "${created.name}" created.`, false, true);
+  } catch (e) {
+    message(e.message, true);
+  }
+}
+
+async function renameFolder(id, currentName) {
+  const newName = prompt(`Enter new name for folder "${currentName}":`, currentName);
+  if (!newName || !newName.trim() || newName.trim() === currentName) return;
+  try {
+    await api('/folders/' + id, {
+      method: 'PATCH',
+      body: JSON.stringify({ name: newName.trim() })
+    });
+    message(`Folder renamed to "${newName.trim()}".`, false, true);
+    await refreshFolders();
+    await selectFolder(id);
+  } catch (e) {
+    message(e.message, true);
+  }
+}
+
+async function renameCurrentFolder() {
+  if (!selectedFolder) return;
+  const current = folders.find(f => f.id === selectedFolder);
+  if (current) renameFolder(current.id, current.name);
+}
+
+async function deleteFolder(id, name) {
+  let folderFiles = [];
+  try {
+    folderFiles = await api('/folders/' + id + '/files');
+  } catch (e) {}
+
+  let confirmMsg = '';
+  let force = false;
+  if (folderFiles.length > 0) {
+    confirmMsg = `Folder "${name}" contains ${folderFiles.length} file(s).\n\nDo you want to delete this folder and ALL of its files permanently?`;
+    force = true;
+  } else {
+    confirmMsg = `Are you sure you want to delete empty folder "${name}"?`;
+  }
+
+  if (!confirm(confirmMsg)) return;
+
+  try {
+    await api('/folders/' + id + (force ? '?force=true' : ''), { method: 'DELETE' });
+    message(`Folder "${name}" deleted.`, false, true);
+    if (selectedFolder === id) selectedFolder = null;
+    $('detailPanel').classList.add('hidden');
+    await refreshFolders();
+  } catch (e) {
+    message(e.message, true);
+  }
+}
+
+async function deleteCurrentFolder() {
+  if (!selectedFolder) return;
+  const current = folders.find(f => f.id === selectedFolder);
+  if (current) deleteFolder(current.id, current.name);
+}
+
+function formatTextWithCode(text) {
+  if (!text) return '';
+  const escaped = escapeHtml(text);
+  return escaped.replace(/`([^`]+)`/g, '<code style="background:#f1f5f9; border:1px solid #e2e8f0; padding:1px 5px; border-radius:4px; font-family:monospace; font-size:0.88em; color:#0f172a;">$1</code>');
+}
+
+function copyCodeSnippet(id, btn) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  const text = el.textContent || '';
+  const setCopied = () => {
+    const orig = btn.textContent;
+    btn.textContent = '✅ Copied!';
+    setTimeout(() => { btn.textContent = orig; }, 1800);
+  };
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(text).then(setCopied).catch(() => {
+      fallbackCopy(text, setCopied);
+    });
+  } else {
+    fallbackCopy(text, setCopied);
+  }
+}
+
+function fallbackCopy(text, cb) {
+  const ta = document.createElement('textarea');
+  ta.value = text;
+  document.body.appendChild(ta);
+  ta.select();
+  try { document.execCommand('copy'); cb(); } catch(e){}
+  document.body.removeChild(ta);
+}
+
+function renderContentHtml(content) {
+  if (!content) return '<p class="muted">No content available.</p>';
+  let html = '';
+
+  if (content.category) {
+    html += `<div style="margin-bottom:10px;"><span class="pill accent">🏷️ ${escapeHtml(content.category)}</span></div>`;
+  }
+
+  // 1. Summary at the top
+  if (content.summary) {
+    html += `<div class="detail-section"><h4>📝 Summary</h4><p style="margin:4px 0; font-size:0.95rem; line-height:1.65; color:#1e293b;">${formatTextWithCode(content.summary)}</p></div>`;
+  }
+
+  // 2. Key Points
+  if (Array.isArray(content.key_points) && content.key_points.length > 0) {
+    html += `<div class="detail-section"><h4>📌 Key Points (${content.key_points.length})</h4><ul style="margin:4px 0; padding-left:22px; line-height:1.65;">`;
+    for (const kp of content.key_points) {
+      html += `<li style="margin-bottom:6px;">${formatTextWithCode(kp)}</li>`;
+    }
+    html += `</ul></div>`;
+  }
+
+  // 3. Code & Commands
+  if (Array.isArray(content.code_snippets) && content.code_snippets.length > 0) {
+    html += `<div class="detail-section"><h4>💻 Code & Commands (${content.code_snippets.length})</h4>`;
+    for (let i = 0; i < content.code_snippets.length; i++) {
+      const code = content.code_snippets[i];
+      const codeId = 'code_snippet_' + Math.random().toString(36).substr(2, 9);
+      html += `
+        <div style="position:relative; margin:8px 0; background:#0f172a; border-radius:8px; overflow:hidden; border:1px solid #1e293b;">
+          <div style="display:flex; justify-content:space-between; align-items:center; background:#1e293b; padding:6px 12px; font-size:0.75rem; color:#94a3b8; font-family:monospace;">
+            <span>Code Snippet ${i + 1}</span>
+            <button type="button" class="icon-btn" onclick="copyCodeSnippet('${codeId}', this)" style="color:#38bdf8; font-size:0.75rem; padding:2px 8px; border-radius:4px; background:#0f172a;">📋 Copy</button>
+          </div>
+          <pre id="${codeId}" style="margin:0; padding:12px; color:#f8fafc; font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace; font-size:0.86rem; overflow-x:auto; line-height:1.5; white-space:pre-wrap;"><code>${escapeHtml(code)}</code></pre>
+        </div>`;
+    }
+    html += `</div>`;
+  }
+
+  // 4. Cooking Ingredients (if recipe)
+  if (Array.isArray(content.ingredients) && content.ingredients.length > 0) {
+    html += `<div class="detail-section"><h4>🥕 Ingredients (${content.ingredients.length})</h4><ul class="ingredient-list">`;
+    for (const ing of content.ingredients) {
+      html += `<li>${formatTextWithCode(ing)}</li>`;
+    }
+    html += `</ul></div>`;
+  }
+
+  // 5. Steps / Actionable Instructions
+  if (Array.isArray(content.steps) && content.steps.length > 0) {
+    html += `<div class="detail-section"><h4>🍳 Steps / Instructions (${content.steps.length})</h4><ol class="steps-list">`;
+    for (const step of content.steps) {
+      html += `<li>${formatTextWithCode(step)}</li>`;
+    }
+    html += `</ol></div>`;
+  }
+
+  // 6. Detailed Notes & Video Content Elaboration
+  if (Array.isArray(content.detailed_notes) && content.detailed_notes.length > 0) {
+    html += `<div class="detail-section"><h4>📖 Detailed Notes & Concept Elaboration</h4><div style="display:flex; flex-direction:column; gap:10px;">`;
+    for (const note of content.detailed_notes) {
+      html += `<div style="background:#f8fafc; border:1px solid #e2e8f0; border-left:4px solid var(--primary); border-radius:8px; padding:12px 14px; font-size:0.9rem; line-height:1.65; color:#334155;">${formatTextWithCode(note)}</div>`;
+    }
+    html += `</div></div>`;
+  }
+
+  // 7. Topic Breakdown & Sections
+  if (Array.isArray(content.sections) && content.sections.length > 0) {
+    html += `<div class="detail-section"><h4>📑 Sections & Topics (${content.sections.length})</h4><ul style="margin:4px 0; padding-left:22px; line-height:1.65;">`;
+    for (const sec of content.sections) {
+      html += `<li style="margin-bottom:6px;">${formatTextWithCode(sec)}</li>`;
+    }
+    html += `</ul></div>`;
+  }
+
+  // 8. For More Reference (Go Through This) - Elaborated Reference Field
+  if (content.more_reference && content.more_reference.trim()) {
+    html += `
+      <div class="detail-section" style="margin-top:18px;">
+        <div style="background:#f0fdf4; border:1px solid #bbf7d0; border-radius:10px; padding:14px 18px;">
+          <h4 style="margin:0 0 8px; color:#166534; font-size:0.96rem; display:flex; align-items:center; gap:6px;">
+            📚 For More Reference (Go Through This)
+          </h4>
+          <div style="font-size:0.9rem; line-height:1.65; color:#14532d; white-space:pre-wrap;">${formatTextWithCode(content.more_reference)}</div>
+        </div>
+      </div>`;
+  }
+
+  // 9. Tips & Guidance
+  if (Array.isArray(content.tips) && content.tips.length > 0) {
+    html += `<div class="detail-section"><h4>💡 Tips & Practical Guidance (${content.tips.length})</h4><ul class="tips-list">`;
+    for (const tip of content.tips) {
+      html += `<li>${formatTextWithCode(tip)}</li>`;
+    }
+    html += `</ul></div>`;
+  }
+
+  return html || `<p class="muted">Empty structured content.</p>`;
+}
+
+async function openFile(id) {
+  try {
+    selectedFile = await api('/files/' + id);
+    $('detailPanel').classList.remove('hidden');
+    $('detailTitle').textContent = selectedFile.title;
+
+    $('detailMeta').replaceChildren();
+    if (selectedFile.content_type) {
+      const b = document.createElement('span');
+      b.className = 'badge ' + selectedFile.content_type;
+      b.textContent = selectedFile.content_type;
+      $('detailMeta').append(b);
+    }
+    if (selectedFile.output_language) {
+      const l = document.createElement('span');
+      l.className = 'pill accent';
+      l.textContent = '🌐 ' + selectedFile.output_language;
+      $('detailMeta').append(l);
+    }
+    if (selectedFile.source_url) {
+      const a = document.createElement('a');
+      a.href = selectedFile.source_url;
+      a.target = '_blank';
+      a.className = 'pill';
+      a.textContent = '📺 Watch on YouTube ↗';
+      $('detailMeta').append(a);
+    }
+
+    $('detailFormatted').innerHTML = renderContentHtml(selectedFile.content);
+    $('detailJsonPre').textContent = JSON.stringify(selectedFile.content, null, 2);
+
+    // Show Practice Questions & Quiz section ONLY for Study Notes
+    const isStudyNotes = (selectedFile.content_type === 'study_notes') ||
+                         (selectedFile.content && selectedFile.content.content_type === 'study_notes');
+
+    if (isStudyNotes) {
+      $('quizSection').classList.remove('hidden');
+      $('quizLoading').classList.add('hidden');
+      $('quizError').classList.add('hidden');
+      $('quizContainer').classList.add('hidden');
+      $('quizContainer').replaceChildren();
+      $('generateQuizBtn').textContent = '✨ Generate Practice Questions';
+      $('generateQuizBtn').disabled = false;
+    } else {
+      $('quizSection').classList.add('hidden');
+    }
+
+    renderFiles();
+  } catch (e) {
+    message(e.message, true);
+  }
+}
+
+async function generateQuizForFile() {
+  if (!selectedFile) return;
+  const btn = $('generateQuizBtn');
+  const errBox = $('quizError');
+  const container = $('quizContainer');
+
+  btn.disabled = true;
+  errBox.classList.add('hidden');
+  container.classList.add('hidden');
+
+  const quizProgress = startProgressBar('quizLoading', [
+    { at: 5, text: '🎯 Analyzing study notes and core concepts...' },
+    { at: 35, text: '📝 Drafting challenging multiple-choice questions & options...' },
+    { at: 70, text: '💡 Formulating verified answers and comprehensive explanations...' },
+    { at: 90, text: '✨ Finalizing practice quiz...' }
+  ], 5000);
+
+  try {
+    const res = await api(`/files/${selectedFile.id}/quiz`, { method: 'POST' });
+    const quiz = res.quiz;
+    if (!quiz || !Array.isArray(quiz.questions) || quiz.questions.length === 0) {
+      throw new Error('No quiz questions were generated. Please try again.');
+    }
+
+    quizProgress.finish(() => {
+      renderQuiz(quiz);
+      container.classList.remove('hidden');
+      btn.textContent = '🔄 Regenerate Quiz';
+    });
+  } catch (err) {
+    quizProgress.error(err.message);
+    errBox.textContent = err.message || 'Failed to generate quiz';
+    errBox.classList.remove('hidden');
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+function renderQuiz(quiz) {
+  const container = $('quizContainer');
+  container.replaceChildren();
+
+  const header = document.createElement('div');
+  header.style.marginBottom = '14px';
+  header.innerHTML = `
+    <h4 style="margin:0 0 4px; color:#1e293b; font-size:1.05rem;">📝 ${escapeHtml(quiz.title || 'Practice Quiz')}</h4>
+    <p class="muted" style="margin:0; font-size:0.84rem;">Topic: ${escapeHtml(quiz.topic || 'Review')} • Test your preparation by answering the questions below:</p>
+  `;
+  container.appendChild(header);
+
+  let score = 0;
+  let answered = 0;
+  const total = quiz.questions.length;
+
+  const scoreBanner = document.createElement('div');
+  scoreBanner.className = 'pill accent';
+  scoreBanner.style.marginBottom = '14px';
+  scoreBanner.style.display = 'inline-block';
+  scoreBanner.textContent = `Score: 0 / ${total}`;
+  container.appendChild(scoreBanner);
+
+  quiz.questions.forEach((q, idx) => {
+    const card = document.createElement('div');
+    card.style.background = '#ffffff';
+    card.style.border = '1px solid #e2e8f0';
+    card.style.borderRadius = '10px';
+    card.style.padding = '14px';
+    card.style.marginBottom = '12px';
+
+    const qTitle = document.createElement('div');
+    qTitle.style.fontWeight = '600';
+    qTitle.style.fontSize = '0.92rem';
+    qTitle.style.marginBottom = '10px';
+    qTitle.style.color = '#0f172a';
+    qTitle.innerHTML = `Q${idx + 1}. ${formatTextWithCode(q.question)}`;
+    card.appendChild(qTitle);
+
+    const optList = document.createElement('div');
+    optList.style.display = 'flex';
+    optList.style.flexDirection = 'column';
+    optList.style.gap = '8px';
+
+    let isQuestionAnswered = false;
+    const explBox = document.createElement('div');
+    explBox.style.marginTop = '10px';
+    explBox.style.padding = '10px 12px';
+    explBox.style.borderRadius = '8px';
+    explBox.style.fontSize = '0.84rem';
+    explBox.style.lineHeight = '1.5';
+    explBox.className = 'hidden';
+
+    q.options.forEach((optText) => {
+      const optBtn = document.createElement('button');
+      optBtn.type = 'button';
+      optBtn.className = 'btn ghost';
+      optBtn.style.textAlign = 'left';
+      optBtn.style.justifyContent = 'flex-start';
+      optBtn.style.padding = '8px 12px';
+      optBtn.style.fontSize = '0.88rem';
+      optBtn.style.border = '1px solid #cbd5e1';
+      optBtn.style.borderRadius = '8px';
+      optBtn.style.width = '100%';
+      optBtn.innerHTML = formatTextWithCode(optText);
+
+      optBtn.onclick = () => {
+        if (isQuestionAnswered) return;
+        isQuestionAnswered = true;
+        answered++;
+
+        const isCorrect = optText.trim().toLowerCase() === q.correct_answer.trim().toLowerCase() ||
+                          optText.trim().toLowerCase().startsWith(q.correct_answer.trim().toLowerCase());
+
+        if (isCorrect) {
+          score++;
+          optBtn.style.borderColor = '#22c55e';
+          optBtn.style.background = '#f0fdf4';
+          optBtn.style.color = '#15803d';
+          optBtn.innerHTML = `✅ ${formatTextWithCode(optText)}`;
+          explBox.style.background = '#f0fdf4';
+          explBox.style.border = '1px solid #bbf7d0';
+          explBox.style.color = '#166534';
+          explBox.innerHTML = `<strong>✅ Correct!</strong> ${formatTextWithCode(q.explanation)}`;
+        } else {
+          optBtn.style.borderColor = '#ef4444';
+          optBtn.style.background = '#fef2f2';
+          optBtn.style.color = '#b91c1c';
+          optBtn.innerHTML = `❌ ${formatTextWithCode(optText)}`;
+          explBox.style.background = '#fef2f2';
+          explBox.style.border = '1px solid #fecaca';
+          explBox.style.color = '#991b1b';
+          explBox.innerHTML = `<strong>❌ Incorrect.</strong> Correct answer: <em>${escapeHtml(q.correct_answer)}</em><br>${formatTextWithCode(q.explanation)}`;
+        }
+        explBox.classList.remove('hidden');
+        scoreBanner.textContent = `Score: ${score} / ${total} (Answered ${answered}/${total})`;
+      };
+
+      optList.appendChild(optBtn);
+    });
+
+    card.appendChild(optList);
+    card.appendChild(explBox);
+    container.appendChild(card);
+  });
+}
+
+function toggleDetailView() {
+  if (currentDetailView === 'formatted') {
+    currentDetailView = 'json';
+    $('detailFormatted').classList.add('hidden');
+    $('detailJson').classList.remove('hidden');
+    $('viewToggleBtn').textContent = '📄 Formatted View';
+  } else {
+    currentDetailView = 'formatted';
+    $('detailFormatted').classList.remove('hidden');
+    $('detailJson').classList.add('hidden');
+    $('viewToggleBtn').textContent = '{} Raw JSON';
+  }
+}
+
+async function renameFile() {
+  if (!selectedFile) return;
+  const title = prompt('New file name:', selectedFile.title);
+  if (!title || !title.trim() || title.trim() === selectedFile.title) return;
+  try {
+    await api('/files/' + selectedFile.id, {
+      method: 'PATCH',
+      body: JSON.stringify({ title: title.trim() })
+    });
+    message('File renamed.', false, true);
+    await openFile(selectedFile.id);
+    await selectFolder(selectedFolder);
+  } catch (e) {
+    message(e.message, true);
+  }
+}
+
+async function deleteFile() {
+  if (!selectedFile || !confirm(`Delete file "${selectedFile.title}" permanently?`)) return;
+  try {
+    await api('/files/' + selectedFile.id, { method: 'DELETE' });
+    selectedFile = null;
+    $('detailPanel').classList.add('hidden');
+    await selectFolder(selectedFolder);
+    message('File deleted.', false, true);
+  } catch (e) {
+    message(e.message, true);
+  }
+}
+
+async function shareFile() {
+  if (!selectedFile) return;
+  try {
+    const r = await api('/files/' + selectedFile.id + '/share', { method: 'POST' });
+    const url = location.origin + r.path;
+    if (navigator.share) {
+      await navigator.share({ title: selectedFile.title, url });
+    } else if (navigator.clipboard && window.isSecureContext) {
+      await navigator.clipboard.writeText(url);
+      message('Share link copied to clipboard: ' + url, false, true);
+    } else {
+      prompt('Copy public share link:', url);
+    }
+  } catch (e) {
+    message(e.message, true);
+  }
+}
+
+// Move File to Another Folder
+let fileToMove = null;
+
+function openMoveModal(file) {
+  fileToMove = file || selectedFile;
+  if (!fileToMove) return;
+
+  const currentFolderId = fileToMove.folder_id || selectedFolder;
+  const otherFolders = folders.filter(f => f.id !== currentFolderId);
+
+  if (otherFolders.length === 0) {
+    message('No other folders available. Create another folder first before moving files.', true);
+    return;
+  }
+
+  $('moveFileName').textContent = `"${fileToMove.title}"`;
+  $('moveFolderSelect').replaceChildren();
+
+  for (const f of otherFolders) {
+    const opt = document.createElement('option');
+    opt.value = f.id;
+    opt.textContent = f.name;
+    $('moveFolderSelect').append(opt);
+  }
+
+  $('moveError').classList.add('hidden');
+  $('moveModal').classList.remove('hidden');
+}
+
+function closeMoveModal() {
+  $('moveModal').classList.add('hidden');
+  fileToMove = null;
+}
+
+async function confirmMoveFile() {
+  if (!fileToMove) return;
+  const targetFolderId = Number($('moveFolderSelect').value);
+  if (!targetFolderId) return;
+
+  const targetFolder = folders.find(f => f.id === targetFolderId);
+  const targetName = targetFolder ? targetFolder.name : 'folder';
+  const fileTitle = fileToMove.title;
+  const fileId = fileToMove.id;
+
+  try {
+    $('confirmMoveBtn').disabled = true;
+    await api('/files/' + fileId, {
+      method: 'PATCH',
+      body: JSON.stringify({ folder_id: targetFolderId })
+    });
+
+    closeMoveModal();
+    message(`Moved "${fileTitle}" to folder "${targetName}".`, false, true);
+
+    // Switch to target folder and open the moved file
+    await selectFolder(targetFolderId);
+    await openFile(fileId);
+  } catch (err) {
+    $('moveError').textContent = err.message;
+    $('moveError').classList.remove('hidden');
+  } finally {
+    $('confirmMoveBtn').disabled = false;
+  }
+}
+
+// Change File Language Functions
+function openLanguageModal() {
+  if (!selectedFile) return;
+
+  $('langModalFileName').textContent = `"${selectedFile.title}"`;
+  $('langModalCurrentLang').textContent = selectedFile.output_language || 'English';
+
+  const currentLang = selectedFile.output_language || 'English';
+  $('targetLanguageSelect').value = currentLang === 'English' ? 'Telugu' : 'English';
+
+  $('langError').classList.add('hidden');
+  $('langLoading').classList.add('hidden');
+  $('updateLangBtn').disabled = false;
+  $('copyLangBtn').disabled = false;
+  $('cancelLangBtn').disabled = false;
+  $('languageModal').classList.remove('hidden');
+}
+
+function closeLanguageModal() {
+  $('languageModal').classList.add('hidden');
+}
+
+async function submitLanguageChange(saveAsCopy) {
+  if (!selectedFile) return;
+
+  const targetLang = $('targetLanguageSelect').value;
+  if (targetLang === selectedFile.output_language) {
+    $('langError').textContent = `This file is already in ${targetLang}. Please choose a different language.`;
+    $('langError').classList.remove('hidden');
+    return;
+  }
+
+  $('langError').classList.add('hidden');
+  $('updateLangBtn').disabled = true;
+  $('copyLangBtn').disabled = true;
+  $('cancelLangBtn').disabled = true;
+
+  const langProgress = startProgressBar('langLoading', [
+    { at: 5, text: `🌐 Preparing translation to ${targetLang}...` },
+    { at: 25, text: `📝 Translating summary, key points & notes into ${targetLang}...` },
+    { at: 65, text: `🔍 Validating script, technical terms & formatting...` },
+    { at: 85, text: `💾 Saving translated file...` }
+  ], 6000);
+
+  try {
+    const res = await api('/files/' + selectedFile.id + '/translate', {
+      method: 'POST',
+      body: JSON.stringify({
+        target_language: targetLang,
+        save_as_copy: saveAsCopy
+      })
+    });
+
+    langProgress.finish(async () => {
+      closeLanguageModal();
+      message(res.message, false, true);
+      await selectFolder(res.folder_id);
+      await openFile(res.file_id);
+    });
+  } catch (err) {
+    langProgress.error(err.message);
+    $('langError').textContent = err.message;
+    $('langError').classList.remove('hidden');
+  } finally {
+    $('updateLangBtn').disabled = false;
+    $('copyLangBtn').disabled = false;
+    $('cancelLangBtn').disabled = false;
+  }
+}
+
+// Show Duplicate Comparison Modal
+function showDuplicateModal(existingFile, newFile) {
+  pendingDuplicateData = { existingFile, newFile };
+
+  // Populate Existing Version
+  $('compareExistingTitle').textContent = existingFile.title;
+  $('compareExistingDate').textContent = existingFile.created_at ? 'Saved: ' + existingFile.created_at : 'Saved';
+  $('compareExistingLang').textContent = '🌐 ' + (existingFile.output_language || 'English');
+  $('compareExistingMeta').innerHTML = `
+    <span class="badge ${existingFile.content_type || 'summary'}">${existingFile.content_type || 'summary'}</span>
+    <span class="muted" style="font-size:0.8rem">ID #${existingFile.id}</span>
+  `;
+  $('compareExistingBody').innerHTML = renderContentHtml(existingFile.content);
+
+  // Populate New Version
+  $('compareNewTitle').textContent = newFile.title;
+  $('compareNewLang').textContent = '🌐 ' + (newFile.output_language || 'English');
+  $('compareNewMeta').innerHTML = `
+    <span class="badge ${newFile.content_type || 'summary'}">${newFile.content_type || 'summary'}</span>
+    <span class="muted" style="font-size:0.8rem">Newly analyzed</span>
+  `;
+  $('compareNewBody').innerHTML = renderContentHtml(newFile.content);
+
+  $('duplicateModal').classList.remove('hidden');
+}
+
+// Resolve Duplicate Action
+async function resolveDuplicate(action) {
+  if (!pendingDuplicateData) {
+    $('duplicateModal').classList.add('hidden');
+    return;
+  }
+  const { existingFile, newFile } = pendingDuplicateData;
+
+  try {
+    if (action === 'leave') {
+      $('duplicateModal').classList.add('hidden');
+      pendingDuplicateData = null;
+      await selectFolder(existingFile.folder_id);
+      await openFile(existingFile.id);
+      message(`Left as it is. Kept existing file "${existingFile.title}".`, false, true);
+      return;
+    }
+
+    if (action === 'replace') {
+      $('duplicateModal').classList.add('hidden');
+      message('Replacing file with new version...');
+      await api('/files/' + existingFile.id, {
+        method: 'PATCH',
+        body: JSON.stringify({
+          title: newFile.title,
+          content: newFile.content,
+          content_type: newFile.content_type,
+          output_language: newFile.output_language,
+          video_id: newFile.video_id,
+          source_url: newFile.source_url
+        })
+      });
+      pendingDuplicateData = null;
+      await selectFolder(existingFile.folder_id);
+      await openFile(existingFile.id);
+      message(`Successfully replaced "${existingFile.title}" with new version.`, false, true);
+      return;
+    }
+
+    if (action === 'keep_both') {
+      $('duplicateModal').classList.add('hidden');
+      message('Saving new copy...');
+      const created = await api('/files', {
+        method: 'POST',
+        body: JSON.stringify({
+          title: newFile.title,
+          folder_id: newFile.folder_id,
+          content: newFile.content,
+          content_type: newFile.content_type,
+          output_language: newFile.output_language,
+          video_id: newFile.video_id,
+          source_url: newFile.source_url
+        })
+      });
+      pendingDuplicateData = null;
+      await selectFolder(created.folder_id);
+      await openFile(created.id);
+      message(`Saved new copy "${created.title}". Both files are kept.`, false, true);
+      return;
+    }
+  } catch (err) {
+    message(err.message, true);
+  }
+}
+
+function toggleCustomTranscript() {
+  const wrap = $('customTranscriptWrap');
+  const isHidden = wrap.classList.toggle('hidden');
+  $('toggleTranscriptBtn').textContent = isHidden
+    ? '📝 Paste notes manually'
+    : '📝 − Hide manual box';
+  if (!isHidden) $('customTranscript').focus();
+}
+
+async function handleOCRUpload(event) {
+  const file = event.target.files && event.target.files[0];
+  if (!file) return;
+  event.target.value = '';
+
+  const ocrProgress = startProgressBar('analyzeProgress', [
+    { at: 10, text: '📷 Reading image & encoding base64...' },
+    { at: 35, text: '🔍 Sending image to Bodhan OCR service...' },
+    { at: 70, text: '✨ Extracting on-screen text, code & characters...' }
+  ], 5000);
+
+  try {
+    const reader = new FileReader();
+    const base64Promise = new Promise((resolve, reject) => {
+      reader.onload = () => resolve(reader.result);
+      reader.onerror = reject;
+    });
+    reader.readAsDataURL(file);
+    const dataUrl = await base64Promise;
+
+    const res = await api('/ocr', {
+      method: 'POST',
+      body: JSON.stringify({
+        image_base64: dataUrl,
+        mime_type: file.type || 'image/png'
+      })
+    });
+
+    if (res.extracted_text) {
+      ocrProgress.finish(() => {
+        $('customTranscript').value = res.extracted_text;
+        $('customTranscriptWrap').classList.remove('hidden');
+        $('toggleTranscriptBtn').textContent = '📝 − Hide manual box';
+        message('Text extracted from image successfully with Bodhan OCR! You can review or click Analyze.', false, true);
+        $('customTranscript').focus();
+      });
+    } else {
+      ocrProgress.error('No text could be extracted from image.');
+      message('No text could be extracted from image.', true);
+    }
+  } catch (err) {
+    ocrProgress.error(err.message);
+    message('Bodhan OCR failed: ' + err.message, true);
+  }
+}
+
+function showUnavailablePrompt(msg) {
+  const el = $('status');
+  el.className = 'status error';
+  el.replaceChildren();
+
+  const title = document.createElement('div');
+  title.style.fontWeight = '600';
+  title.style.marginBottom = '6px';
+  title.textContent = '⚠️ ' + msg;
+
+  const hint = document.createElement('div');
+  hint.className = 'muted';
+  hint.style.fontSize = '0.82rem';
+  hint.style.marginBottom = '10px';
+  hint.style.color = '#7f1d1d';
+  hint.textContent = 'You can transcribe this video using Bodhan AI (Indian languages) or paste notes manually:';
+
+  const btnRow = document.createElement('div');
+  btnRow.style.display = 'flex';
+  btnRow.style.gap = '8px';
+  btnRow.style.flexWrap = 'wrap';
+
+  const bodhanBtn = document.createElement('button');
+  bodhanBtn.type = 'button';
+  bodhanBtn.className = 'btn primary';
+  bodhanBtn.style.padding = '6px 14px';
+  bodhanBtn.style.fontSize = '0.84rem';
+  bodhanBtn.textContent = '🎙️ Transcribe with Bodhan AI';
+  bodhanBtn.onclick = () => {
+    $('useBodhanCheck').checked = true;
+    $('analyzeForm').requestSubmit();
+  };
+
+  const manualBtn = document.createElement('button');
+  manualBtn.type = 'button';
+  manualBtn.className = 'btn';
+  manualBtn.style.padding = '6px 14px';
+  manualBtn.style.fontSize = '0.84rem';
+  manualBtn.textContent = '📝 Paste Notes Manually';
+  manualBtn.onclick = () => {
+    $('customTranscriptWrap').classList.remove('hidden');
+    $('toggleTranscriptBtn').textContent = '📝 − Hide manual box';
+    $('customTranscript').focus();
+  };
+
+  btnRow.append(bodhanBtn, manualBtn);
+  el.append(title, hint, btnRow);
+  el.classList.remove('hidden');
+}
+
+// Handle Analyze Form Submission
+$('analyzeForm').onsubmit = async (e) => {
+  e.preventDefault();
+  $('analyzeButton').disabled = true;
+  const useBodhan = $('useBodhanCheck').checked;
+  const useVideoOcr = $('useVideoOcrCheck') ? $('useVideoOcrCheck').checked : true;
+
+  const stages = [];
+  if (useBodhan && useVideoOcr) {
+    stages.push(
+      { at: 5, text: '🔍 Connecting to video & preparing streams...' },
+      { at: 20, text: '🎙️ Transcribing Indian regional speech with Bodhan AI...' },
+      { at: 48, text: '📷 Scanning video frames & extracting text with OCR...' },
+      { at: 72, text: '🧠 Structuring summary, notes, recipe & code with Gemini...' },
+      { at: 88, text: '💾 Saving to destination folder...' }
+    );
+  } else if (useBodhan) {
+    stages.push(
+      { at: 5, text: '🔍 Downloading YouTube audio stream...' },
+      { at: 25, text: '🎙️ Transcribing speech with Bodhan AI...' },
+      { at: 65, text: '🧠 Generating structured content with Gemini AI...' },
+      { at: 88, text: '💾 Saving file...' }
+    );
+  } else if (useVideoOcr) {
+    stages.push(
+      { at: 5, text: '🔍 Fetching YouTube captions & video metadata...' },
+      { at: 25, text: '📷 Extracting video frames & scanning on-screen text with OCR...' },
+      { at: 65, text: '🧠 Synthesizing summary, code & detailed notes with Gemini AI...' },
+      { at: 88, text: '💾 Saving file...' }
+    );
+  } else {
+    stages.push(
+      { at: 5, text: '🔍 Fetching YouTube transcript & metadata...' },
+      { at: 35, text: '🧠 Analyzing content and drafting detailed notes with Gemini AI...' },
+      { at: 75, text: '✨ Polishing summary, key points & reference sections...' },
+      { at: 90, text: '💾 Saving file...' }
+    );
+  }
+
+  const expectedDuration = (useBodhan || useVideoOcr) ? 8000 : 4500;
+  const analyzeProgress = startProgressBar('analyzeProgress', stages, expectedDuration);
+
+  try {
+    const customText = $('customTranscript').value.trim();
+    const payload = {
+      url: $('url').value,
+      folder_id: Number($('folderSelect').value),
+      file_name: $('fileName').value.trim() || null,
+      content_type: $('contentType').value,
+      output_language: $('language').value,
+      duplicate_action: 'check',
+      transcript_text: customText || null,
+      use_bodhan: useBodhan,
+      use_video_ocr: useVideoOcr
+    };
+
+    const res = await api('/analyze', {
+      method: 'POST',
+      body: JSON.stringify(payload)
+    });
+
+    if (res.status === 'duplicate_found') {
+      analyzeProgress.finish(() => {
+        message('Duplicate detected: Please choose an option below.');
+        showDuplicateModal(res.existing_file, res.new_file);
+      });
+    } else {
+      analyzeProgress.finish(async () => {
+        await selectFolder(res.folder_id);
+        await openFile(res.file_id);
+        let sourceTag = '';
+        if (res.transcription_source === 'youtube_captions_plus_ocr') {
+          sourceTag = ' (Captions + Video OCR 📷)';
+        } else if (res.transcription_source === 'bodhan_ai_plus_ocr') {
+          sourceTag = ' (Bodhan Audio + Video OCR 🎙️📷)';
+        } else if (res.transcription_source === 'video_frame_ocr') {
+          sourceTag = ' (Transcribed via Video Frame OCR 📷)';
+        } else if (res.transcription_source === 'bodhan_ai') {
+          sourceTag = ' (Transcribed via Bodhan AI 🎙️)';
+        } else if (res.transcription_source === 'bodhan_ocr') {
+          sourceTag = ' (Extracted via Bodhan OCR 📷)';
+        } else if (res.transcription_source === 'custom_notes') {
+          sourceTag = ' (Generated from custom notes 📝)';
+        }
+        message(`Saved successfully: ${res.file_name}${sourceTag}`, false, true);
+        $('url').value = '';
+        $('fileName').value = '';
+        $('customTranscript').value = '';
+        $('useBodhanCheck').checked = false;
+        $('customTranscriptWrap').classList.add('hidden');
+        $('toggleTranscriptBtn').textContent = '📝 Paste notes manually';
+      });
+    }
+  } catch (err) {
+    analyzeProgress.error(err.message);
+    if (err.message && (err.message.toLowerCase().includes('transcript unavailable') || err.message.toLowerCase().includes('bodhan ai speech-to-text failed'))) {
+      showUnavailablePrompt(err.message);
+    } else {
+      message(err.message, true);
+    }
+  } finally {
+    $('analyzeButton').disabled = false;
+  }
+};
+
+// Initialize
+refreshFolders().catch(e => message(e.message, true));
+</script>
+</body>
+</html>
